@@ -73,55 +73,51 @@
     <div class="container" id="memoryList"></div>
 
     <script>
-        function loadMemories() {
-            fetch('/memories')
-                .then(res => res.json())
-                .then(data => {
-                    console.log(data); // ←これ追加（デバッグ）
+        async function loadMemories() {
+            const res = await fetch("/memories");
+            const data = await res.json();
 
-                    const list = document.getElementById('memoryList');
-                    list.innerHTML = "";
+            const memoryList = document.getElementById("memoryList");
+            memoryList.innerHTML = "";  // ←一旦リセット
 
-                    data.forEach(memory => {
-                        const div = document.createElement('div');
-                        div.className = "card";
-
-                        div.innerHTML = `
-        <h3>${memory.title}</h3>
-<p>📅 ${memory.date}</p>
-        <img src="${memory.imageUrl}" width="150">
-        <button onclick="editMemory(${memory.id})">編集</button>
-        <button onclick="deleteMemory(${memory.id})">削除</button>
+            data.forEach(memory => {
+                memoryList.innerHTML += `
+      <div>
+        <p>${memory.title} - ${memory.date}</p>
+        ${memory.imageUrl ? `<img src="${memory.imageUrl}" width="200">` : ""}
+      </div>
     `;
-
-                        list.appendChild(div);
-                    });
-                });
+            });
         }
         async function addMemory() {
-            const title = document.getElementById('title').value;
-            const date = document.getElementById('date').value;
-            const file = document.getElementById('file').files[0];
+            const file = document.getElementById("file").files[0];
 
-            let imageUrl = "";
+            const formData = new FormData();
+            formData.append("file", file);
 
-            if (file) {
-                const formData = new FormData();
-                formData.append("file", file);
-
-                const uploadResponse = await fetch('/upload', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                imageUrl = await uploadResponse.text();
-            }
-
-            await fetch('/memories', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, date, imageUrl })
+            // ① アップロード
+            const uploadRes = await fetch("/upload", {
+                method: "POST",
+                body: formData
             });
+
+            // ② URL取得
+            const imageUrl = await uploadRes.text();
+
+            // ③ 保存
+            const memory = {
+                title: document.getElementById("title").value,
+                date: document.getElementById("date").value,
+                imageUrl: imageUrl   // ←これ超重要
+            };
+
+            await fetch("/memories", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(memory)
+            });
+
+            loadMemories();
         }
         function deleteMemory(id) {
             fetch('/memories/' + id, {

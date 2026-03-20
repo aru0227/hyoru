@@ -2,18 +2,21 @@ package com.example.hyoru;
 
 import java.util.List;
 
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
+
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 public class HelloController {
 
     private final MemoryRepository repository;
+
+    @Autowired
+    private Cloudinary cloudinary;
 
     public HelloController(MemoryRepository repository) {
         this.repository = repository;
@@ -41,5 +44,19 @@ public class HelloController {
         memory.date = updated.date;
         memory.imageUrl = updated.imageUrl;
         return repository.save(memory);
+    }
+
+    @PostMapping("/upload")
+    public String upload(@RequestParam("file") MultipartFile file) {
+        try {
+            var uploadResult = cloudinary.uploader().upload(
+                    file.getBytes(),
+                    ObjectUtils.emptyMap()
+            );
+            return uploadResult.get("url").toString();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 }
