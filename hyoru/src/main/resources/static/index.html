@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <title>思い出サイト</title>
+
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #ffe4ec;
+            text-align: center;
+        }
+
+        h1 {
+            color: #ff4d88;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin: 10px;
+            border-radius: 15px;
+            width: 200px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        input,
+        button {
+            margin: 5px;
+            padding: 8px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            background: #ff4d88;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>💖 思い出サイト 💖</h1>
+
+    <h2>思い出を追加</h2>
+
+    <input type="text" id="title" placeholder="タイトル">
+    <input type="date" id="date">
+    <input type="file" id="file">
+    <button onclick="addMemory()">追加</button>
+    <input type="text" id="username" placeholder="名前">
+    <button onclick="login()">ログイン</button>
+
+    <div class="container" id="memoryList"></div>
+
+    <script>
+        function loadMemories() {
+            fetch('/memories')
+                .then(res => res.json())
+                .then(data => {
+                    console.log(data); // ←これ追加（デバッグ）
+
+                    const list = document.getElementById('memoryList');
+                    list.innerHTML = "";
+
+                    data.forEach(memory => {
+                        const div = document.createElement('div');
+                        div.className = "card";
+
+                        div.innerHTML = `
+        <h3>${memory.title}</h3>
+        <p>${memory.date}</p>
+        <img src="${memory.imageUrl}" width="150">
+        <button onclick="editMemory(${memory.id})">編集</button>
+        <button onclick="deleteMemory(${memory.id})">削除</button>
+    `;
+
+                        list.appendChild(div);
+                    });
+                });
+        }
+        async function addMemory() {
+            const title = document.getElementById('title').value;
+            const date = document.getElementById('date').value;
+            const file = document.getElementById('file').files[0];
+
+            let imageUrl = "";
+
+            if (file) {
+                const formData = new FormData();
+                formData.append("file", file);
+
+                const uploadResponse = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                imageUrl = await uploadResponse.text();
+            }
+
+            await fetch('/memories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, date, imageUrl })
+            });
+        }
+        function deleteMemory(id) {
+            fetch('/memories/' + id, {
+                method: 'DELETE'
+            })
+                .then(() => loadMemories());
+        }
+        function editMemory(id) {
+            const newTitle = prompt("新しいタイトル");
+
+            fetch('/memories/' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: newTitle })
+            })
+                .then(() => loadMemories());
+        }
+        function login() {
+            const name = document.getElementById('username').value;
+            localStorage.setItem("user", name);
+            alert("ログインしたよ！");
+        }
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            loadMemories();
+        });
+    </script>
+</body>
+
+</html>
